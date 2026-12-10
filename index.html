@@ -185,6 +185,29 @@ h1,h2,h3{font-weight:900;line-height:1.25}
 .form input[type=date],.form input[type=number]{width:100%;min-width:0;font:400 16px Alexandria,sans-serif;padding:11px 12px;border-radius:14px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:#fff;color-scheme:dark}
 .form .cta{width:100%;font-size:17px;padding:14px;margin-top:4px}
 
+/* availability calendar */
+.cal{position:relative;padding:70px 0 10px;background:var(--night)}
+.cal h2{font-size:clamp(30px,6.4vw,50px);margin-bottom:6px}
+.cal .box{border-radius:24px;padding:18px;margin-top:18px;max-width:560px}
+.cal .pick{margin-bottom:14px}
+.cal .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal .hd b{font-weight:700;font-size:18px}
+.cal .hd button{width:40px;height:40px;border-radius:50%;border:1px solid var(--edge);font-size:20px;line-height:1}
+.cal .hd button:disabled{opacity:.3;cursor:default}
+.cal .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.cal .grid .dn{font-size:12px;color:var(--mute);padding-bottom:2px}
+.cal .grid button{aspect-ratio:1;border-radius:12px;font-weight:500;font-size:15px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.cal .grid button small{font-size:9.5px;font-weight:400;margin-top:2px}
+.cal .grid .ok{background:rgba(34,192,99,.16);border-color:rgba(34,192,99,.45)}
+.cal .grid .ok:hover{background:rgba(34,192,99,.32)}
+.cal .grid .bk{background:rgba(255,143,163,.1);color:rgba(244,241,255,.45);cursor:default}
+.cal .grid .bk span{text-decoration:line-through}
+.cal .grid .bk small{color:var(--dusk)}
+.cal .grid .past{opacity:.25;cursor:default}
+.cal .key{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--mute);margin-top:12px}
+.cal .key i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:6px;vertical-align:-1px}
+.cal .note{font-size:13.5px;color:var(--mute);margin-top:6px}
+
 /* loc */
 .loc{padding:60px 0 110px}
 .loc .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
@@ -246,6 +269,7 @@ h1,h2,h3{font-weight:900;line-height:1.25}
       <a href="#c2">شاليه ٢</a>
       <a href="#vs">المقارنة</a>
       <a href="#rules">قبل الحجز</a>
+      <a href="#cal" class="calnav" hidden>الأيام المتاحة</a>
       <a href="#loc">الموقع</a>
     </nav>
     <a class="cta sm" href="#ask">اسأل عن السعر</a>
@@ -389,6 +413,29 @@ h1,h2,h3{font-weight:900;line-height:1.25}
 </section>
 
 <!-- ASK -->
+<section class="cal" id="cal" hidden>
+  <div class="wrap">
+    <div class="rv">
+      <h2>الأيام المتاحة</h2>
+      <p class="lead" style="margin-bottom:0">اختر الشاليه وشوف الأيام الفاضية، واضغط على اليوم اللي يناسبك عشان تسأل عن سعره.</p>
+    </div>
+    <div class="box glass rv">
+      <div class="pick" role="radiogroup" aria-label="الشاليه">
+        <label><input type="radio" name="calch" value="شاليه ١" checked><span>شاليه ١</span></label>
+        <label><input type="radio" name="calch" value="شاليه ٢"><span>شاليه ٢</span></label>
+      </div>
+      <div class="hd">
+        <button type="button" class="nxm" aria-label="الشهر الجاي">‹</button>
+        <b class="mt"></b>
+        <button type="button" class="pvm" aria-label="الشهر اللي قبل">›</button>
+      </div>
+      <div class="grid"></div>
+      <div class="key"><span><i style="background:rgba(34,192,99,.45)"></i>متاح</span><span><i style="background:rgba(255,143,163,.45)"></i>محجوز</span></div>
+      <p class="note">التقويم يتحدث تلقائياً، والتأكيد النهائي للحجز يكون بالواتساب. <span class="upd"></span></p>
+    </div>
+  </div>
+</section>
+
 <section class="ask" id="ask">
   <svg class="dome" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25a13 13 0 0126 0zM16 12v13M3 25l6.5-9 6.5 9 6.5-9 6.5 9M9.500 16l6.500-4 6.500 4M9.500 16h13"/></svg>
   <div class="wrap">
@@ -450,8 +497,35 @@ h1,h2,h3{font-weight:900;line-height:1.25}
 <script>
 (function(){
   var WA='966538707391';
-  function wa(msg){return 'https://wa.me/'+WA+'?text='+encodeURIComponent(msg);}
-  function track(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:name,title:'ضغطة واتساب',event:true});}catch(e){}}
+
+  // visitor source: ?src=google|maps|snap|tiktok|insta|x (or utm_source), else the referring site.
+  // Kept for 30 days so a visitor who comes back later is still credited to the ad that brought them.
+  var SRC={google:'G',maps:'M',snap:'S',tiktok:'T',insta:'I',x:'X',direct:'D'};
+  var src=(function(){
+    var s='';
+    try{var q=new URLSearchParams(location.search);s=(q.get('src')||q.get('utm_source')||'').toLowerCase();}catch(e){}
+    var alias={snapchat:'snap',instagram:'insta',ig:'insta',twitter:'x',gmb:'maps',googlemaps:'maps'};
+    s=alias[s]||s;
+    if(!SRC[s]){
+      var r=(document.referrer||'').toLowerCase(),m='';
+      if(/maps\.google|google\.[a-z.]+\/maps|maps\.app\.goo\.gl/.test(r))m='maps';
+      else if(/google\./.test(r))m='google';
+      else if(/snapchat\.com|snap\.com/.test(r))m='snap';
+      else if(/tiktok\.com/.test(r))m='tiktok';
+      else if(/instagram\.com/.test(r))m='insta';
+      else if(/(^|\/\/)(t\.co|x\.com|twitter\.com)/.test(r))m='x';
+      s=m;
+    }
+    try{
+      if(SRC[s]){localStorage.setItem('ch_src',JSON.stringify({s:s,t:Date.now()}));}
+      else{var o=JSON.parse(localStorage.getItem('ch_src')||'null');if(o&&Date.now()-o.t<30*864e5)s=o.s;}
+    }catch(e){}
+    return SRC[s]?s:'direct';
+  })();
+  // short reference added to the WhatsApp message, e.g. "رقم الاستفسار: S4821" (S = Snapchat)
+  var ref=SRC[src]+String(1000+Math.floor(Math.random()*9000));
+  function wa(msg){return 'https://wa.me/'+WA+'?text='+encodeURIComponent(msg+'\n\nرقم الاستفسار: '+ref);}
+  function track(name){try{if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:name+'-'+src,title:'ضغطة واتساب ('+src+')',event:true});}catch(e){}}
   function slug(c){return c==='شاليه ١'?'chalet1':(c==='شاليه ٢'?'chalet2':'general');}
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="wa.me"]');if(a)track('whatsapp-button-'+slug(a.dataset.wa||''));});
   function ar(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d];});}
@@ -488,6 +562,52 @@ h1,h2,h3{font-weight:900;line-height:1.25}
     if(n)lines.push('عدد الأشخاص: '+n);
     track('whatsapp-form-'+slug(c));var u=wa(lines.join('\n')),w=null;try{w=window.open(u,'_blank');}catch(e){}if(!w)window.location.href=u;
   });
+
+  // availability calendar. availability.json holds only booked nights per chalet (no customer data);
+  // a scheduled GitHub Action refreshes it from the booking app. The section stays hidden until the file exists.
+  (function(){
+    var sec=document.getElementById('cal');if(!sec)return;
+    var grid=sec.querySelector('.grid'),mt=sec.querySelector('.mt'),pvm=sec.querySelector('.pvm'),nxm=sec.querySelector('.nxm'),upd=sec.querySelector('.upd');
+    var MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    var DN=['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+    var data=null,ch='شاليه ١',t=new Date();t.setHours(0,0,0,0);
+    var y=t.getFullYear(),m=t.getMonth(),y0=y,m0=m;
+    function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+    function draw(){
+      var set={};((data.booked||{})[ch]||[]).forEach(function(d){set[d]=1;});
+      mt.textContent=MN[m]+' '+y;
+      var off=(y-y0)*12+(m-m0);pvm.disabled=off<=0;nxm.disabled=off>=11;
+      grid.innerHTML='';
+      DN.forEach(function(n){var e=document.createElement('div');e.className='dn';e.textContent=n;grid.appendChild(e);});
+      var first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
+      for(var k=0;k<first.getDay();k++)grid.appendChild(document.createElement('span'));
+      for(var d=1;d<=days;d++){
+        var dt=new Date(y,m,d),s=iso(dt),b=document.createElement('button');b.type='button';
+        var nm=document.createElement('span');nm.textContent=ar(d);b.appendChild(nm);
+        if(dt<t){b.className='past';b.disabled=true;}
+        else if(set[s]){b.className='bk';b.disabled=true;var sm=document.createElement('small');sm.textContent='محجوز';b.appendChild(sm);b.setAttribute('aria-label',ar(d)+' '+MN[m]+' محجوز');}
+        else{b.className='ok';b.dataset.d=s;b.setAttribute('aria-label',ar(d)+' '+MN[m]+' متاح');}
+        grid.appendChild(b);
+      }
+    }
+    grid.addEventListener('click',function(e){
+      var b=e.target.closest('button.ok');if(!b)return;
+      var r=f.querySelector('input[name=ch][value="'+ch+'"]');if(r)r.checked=true;
+      dt.value=b.dataset.d;
+      track('calendar-pick-'+slug(ch));
+      document.getElementById('ask').scrollIntoView({behavior:'smooth'});
+      setTimeout(function(){try{document.getElementById('pp').focus({preventScroll:true});}catch(x){}},600);
+    });
+    pvm.onclick=function(){if(--m<0){m=11;y--;}draw();};
+    nxm.onclick=function(){if(++m>11){m=0;y++;}draw();};
+    sec.querySelectorAll('input[name=calch]').forEach(function(r){r.addEventListener('change',function(){ch=r.value;draw();});});
+    fetch('availability.json?v='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+      data=j;sec.hidden=false;var nl=document.querySelector('.calnav');if(nl)nl.hidden=false;
+      if(j.updated){try{var u=new Date(j.updated);upd.textContent='آخر تحديث: '+ar(u.getDate())+' '+MN[u.getMonth()]+'، '+ar(('0'+u.getHours()).slice(-2))+':'+ar(('0'+u.getMinutes()).slice(-2));}catch(x){}}
+      draw();
+      if('IntersectionObserver' in window)sec.querySelectorAll('.rv').forEach(function(e){e.classList.add('in');});
+    }).catch(function(){});
+  })();
 
   // story viewer
   var sv=document.getElementById('sv'),pic=sv.querySelector('.pic'),bk=sv.querySelector('.bk'),bars=sv.querySelector('.bars'),
